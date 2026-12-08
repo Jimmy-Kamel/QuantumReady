@@ -65,12 +65,21 @@ def main():
 """
         result = analyze_dependencies(source_code)
 
-        self.assertTrue(
-            any(
-                call.caller == "main"
-                and call.callee == "calculate"
-                for call in result.calls
-            )
+        matching_calls = [
+            call
+            for call in result.calls
+            if call.caller == "main"
+            and call.callee == "calculate"
+        ]
+
+        self.assertEqual(len(matching_calls), 1)
+        self.assertEqual(
+            matching_calls[0].target,
+            "calculate",
+        )
+        self.assertEqual(
+            matching_calls[0].resolution_status,
+            "resolved",
         )
 
     def test_detect_method_call(self):
@@ -84,12 +93,24 @@ class Encryption:
 """
         result = analyze_dependencies(source_code)
 
-        self.assertTrue(
-            any(
-                call.caller == "Encryption.run"
-                and call.callee == "self.generate_key"
-                for call in result.calls
-            )
+        matching_calls = [
+            call
+            for call in result.calls
+            if call.callee == "self.generate_key"
+        ]
+
+        self.assertEqual(len(matching_calls), 1)
+        self.assertEqual(
+            matching_calls[0].caller,
+            "Encryption.run",
+        )
+        self.assertEqual(
+            matching_calls[0].target,
+            "Encryption.generate_key",
+        )
+        self.assertEqual(
+            matching_calls[0].resolution_status,
+            "resolved",
         )
 
     def test_detect_module_level_call(self):
@@ -98,12 +119,18 @@ print("Hello")
 """
         result = analyze_dependencies(source_code)
 
-        self.assertTrue(
-            any(
-                call.caller == "module"
-                and call.callee == "print"
-                for call in result.calls
-            )
+        matching_calls = [
+            call
+            for call in result.calls
+            if call.caller == "module"
+            and call.callee == "print"
+        ]
+
+        self.assertEqual(len(matching_calls), 1)
+        self.assertIsNone(matching_calls[0].target)
+        self.assertEqual(
+            matching_calls[0].resolution_status,
+            "unresolved",
         )
 
     def test_map_rsa_usage_to_function_and_class(self):
@@ -150,6 +177,88 @@ private_key = rsa.generate_private_key(
         self.assertEqual(usage.algorithm, "RSA")
         self.assertIsNone(usage.function)
         self.assertIsNone(usage.class_name)
+
+    def test_resolve_class_qualified_method_call(self):
+        source_code = """
+class Encryption:
+    def generate_key(self):
+        return None
+
+Encryption.generate_key()
+"""
+        result = analyze_dependencies(source_code)
+
+        matching_calls = [
+            call
+            for call in result.calls
+            if call.callee == "Encryption.generate_key"
+        ]
+
+        self.assertEqual(len(matching_calls), 1)
+        self.assertEqual(
+            matching_calls[0].target,
+            "Encryption.generate_key",
+        )
+        self.assertEqual(
+            matching_calls[0].resolution_status,
+            "resolved",
+        )
+
+    def test_resolve_cls_method_call(self):
+        source_code = """
+class Encryption:
+    @classmethod
+    def generate_key(cls):
+        return None
+
+    @classmethod
+    def run(cls):
+        cls.generate_key()
+"""
+        result = analyze_dependencies(source_code)
+
+        matching_calls = [
+            call
+            for call in result.calls
+            if call.callee == "cls.generate_key"
+        ]
+
+        self.assertEqual(len(matching_calls), 1)
+        self.assertEqual(
+            matching_calls[0].target,
+            "Encryption.generate_key",
+        )
+        self.assertEqual(
+            matching_calls[0].resolution_status,
+            "resolved",
+        )
+
+    def test_detect_ambiguous_function_call(self):
+        source_code = """
+class Encryption:
+    def generate_key(self):
+        return None
+
+class KeyManager:
+    def generate_key(self):
+        return None
+
+generate_key()
+"""
+        result = analyze_dependencies(source_code)
+
+        matching_calls = [
+            call
+            for call in result.calls
+            if call.callee == "generate_key"
+        ]
+
+        self.assertEqual(len(matching_calls), 1)
+        self.assertIsNone(matching_calls[0].target)
+        self.assertEqual(
+            matching_calls[0].resolution_status,
+            "ambiguous",
+        )
 
 
 if __name__ == "__main__":

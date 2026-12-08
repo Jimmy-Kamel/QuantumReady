@@ -23,6 +23,8 @@ class FunctionCall:
     caller: str
     callee: str
     line: int
+    target: str | None = None
+    resolution_status: str = "unresolved"
 
 
 @dataclass(frozen=True)
@@ -218,13 +220,172 @@ def map_crypto_usages(
     return crypto_usages
 
 
+def find_enclosing_class(
+    caller: str,
+    symbols: list[CodeSymbol],
+) -> CodeSymbol | None:
+    """Find the class containing the calling function."""
+
+    candidates = [
+        symbol
+        for symbol in symbols
+        if symbol.symbol_type == "class"
+        and (
+            caller == symbol.qualified_name
+            or caller.startswith(symbol.qualified_name + ".")
+        )
+    ]
+
+    if not candidates:
+        return None
+
+    return max(
+        candidates,
+        key=lambda symbol: len(symbol.qualified_name),
+    )
+
+
+def resolve_function_call(
+    call: FunctionCall,
+    symbols: list[CodeSymbol],
+) -> FunctionCall:
+    """Resolve a function call to a known function definition."""
+
+    functions = [
+        symbol
+        for symbol in symbols
+        if symbol.symbol_type == "function"
+    ]
+
+    enclosing_class = find_enclosing_class(
+        call.caller,
+        symbols,
+    )
+
+    target = None
+    status = "unresolved"
+
+    # Resolve self.method() and cls.method() calls.
+    if call.callee.startswith(("self.", "cls.")):
+        if enclosing_class:
+            method_name = call.callee.split(".", 1)[1]
+            candidate = (
+                f"{enclosing_class.qualified_name}.{method_name}"
+            )
+
+            if any(
+                function.qualified_name == candidate
+                for function in functions
+            ):
+                target = candidate
+                status = "resolved"
+
+    # Resolve ClassName.method() calls.
+    elif "." in call.callee:
+        class_name, method_name = call.callee.rsplit(".", 1)
+
+        matching_class = next(
+            (
+                symbol
+                for symbol in symbols
+                if symbol.symbol_type == "class"
+                and symbol.qualified_name == class_name
+            ),
+            None,
+        )
+
+        if matching_class:
+            candidate = (
+                f"{matching_class.qualified_name}.{method_name}"
+            )
+
+            if any(
+                function.qualified_name == candidate
+                for function in functions
+            ):
+                target = candidate
+                status = "resolved"
+
+    # Resolve unqualified function calls.
+    else:
+        caller_parts = (
+            call.caller.split(".")
+            if call.caller != "module"
+            else []
+        )
+
+        # Search from the nearest enclosing scope outward.
+        for index in range(len(caller_parts), 0, -1):
+            candidate = ".".join(
+                caller_parts[:index] + [call.callee]
+            )
+
+            if any(
+                function.qualified_name == candidate
+                for function in functions
+            ):
+                target = candidate
+                status = "resolved"
+                break
+
+        # Search for a module-level function.
+        if target is None:
+            module_function = next(
+                (
+                    function
+                    for function in functions
+                    if function.qualified_name == call.callee
+                ),
+                None,
+            )
+
+            if module_function:
+                target = module_function.qualified_name
+                status = "resolved"
+
+        # Search for a unique function name in the project file.
+        if target is None:
+            candidates = [
+                function
+                for function in functions
+                if function.name == call.callee
+            ]
+
+            if len(candidates) == 1:
+                target = candidates[0].qualified_name
+                status = "resolved"
+
+            elif len(candidates) > 1:
+                status = "ambiguous"
+
+    return FunctionCall(
+        caller=call.caller,
+        callee=call.callee,
+        line=call.line,
+        target=target,
+        resolution_status=status,
+    )
+
+
+def resolve_function_calls(
+    calls: list[FunctionCall],
+    symbols: list[CodeSymbol],
+) -> list[FunctionCall]:
+    """Resolve all discovered function calls."""
+
+    return [
+        resolve_function_call(call, symbols)
+        for call in calls
+    ]
+
+
 def analyze_dependencies(source_code: str) -> DependencyAnalysis:
     """
     Analyse Python source code without executing it.
 
     Returns:
         DependencyAnalysis containing discovered symbols,
-        function calls and cryptographic usages.
+        resolved function calls and cryptographic usages.
 
     Raises:
         SyntaxError: If the supplied Python source is invalid.
@@ -235,6 +396,11 @@ def analyze_dependencies(source_code: str) -> DependencyAnalysis:
     visitor = DependencyVisitor()
     visitor.visit(syntax_tree)
 
+    resolved_calls = resolve_function_calls(
+        visitor.calls,
+        visitor.symbols,
+    )
+
     crypto_usages = map_crypto_usages(
         source_code,
         visitor.symbols,
@@ -242,6 +408,6 @@ def analyze_dependencies(source_code: str) -> DependencyAnalysis:
 
     return DependencyAnalysis(
         symbols=visitor.symbols,
-        calls=visitor.calls,
+        calls=resolved_calls,
         crypto_usages=crypto_usages,
     )
