@@ -3,6 +3,10 @@ import ast
 from dataclasses import dataclass
 
 from quantumready.analysis.algorithm_detector import detect_algorithms
+from quantumready.analysis.dependency_graph import (
+    DependencyGraph,
+    build_dependency_graph,
+)
 
 
 @dataclass(frozen=True)
@@ -46,6 +50,7 @@ class DependencyAnalysis:
     symbols: list[CodeSymbol]
     calls: list[FunctionCall]
     crypto_usages: list[CryptoUsage]
+    graph: DependencyGraph
 
 
 class DependencyVisitor(ast.NodeVisitor):
@@ -385,7 +390,8 @@ def analyze_dependencies(source_code: str) -> DependencyAnalysis:
 
     Returns:
         DependencyAnalysis containing discovered symbols,
-        resolved function calls and cryptographic usages.
+        resolved function calls, cryptographic usages
+        and a dependency graph.
 
     Raises:
         SyntaxError: If the supplied Python source is invalid.
@@ -406,8 +412,14 @@ def analyze_dependencies(source_code: str) -> DependencyAnalysis:
         visitor.symbols,
     )
 
+    dependency_graph = build_dependency_graph(
+        visitor.symbols,
+        resolved_calls,
+    )
+
     return DependencyAnalysis(
         symbols=visitor.symbols,
         calls=resolved_calls,
         crypto_usages=crypto_usages,
+        graph=dependency_graph,
     )
