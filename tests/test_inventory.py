@@ -29,7 +29,7 @@ class TestCryptographicInventory(unittest.TestCase):
 
             self.assertEqual(len(inventory), 1)
             self.assertEqual(inventory[0].algorithm, "SHA-256")
-            self.assertEqual(inventory[0].quantum_risk, "Low")
+            self.assertEqual(inventory[0].quantum_risk, "Moderate")
 
     def test_export_inventory(self):
         with tempfile.TemporaryDirectory() as temp_dir:

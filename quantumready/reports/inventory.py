@@ -1,8 +1,8 @@
-
-import json
+﻿import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from quantumready.analysis.quantum_risk import assess_quantum_risk
 from quantumready.discovery.source_scanner import FileScanResult
 
 
@@ -18,6 +18,9 @@ class CryptographicAsset:
     algorithm: str
     family: str
     quantum_risk: str
+    quantum_algorithm: str
+    affected_security: str
+    explanation: str
     occurrences: list[CryptographicOccurrence] = field(
         default_factory=list
     )
@@ -30,6 +33,9 @@ class CryptographicAsset:
             "algorithm": self.algorithm,
             "family": self.family,
             "quantum_risk": self.quantum_risk,
+            "quantum_algorithm": self.quantum_algorithm,
+            "affected_security": self.affected_security,
+            "explanation": self.explanation,
             "occurrences": [
                 {
                     "evidence": occurrence.evidence,
@@ -49,7 +55,6 @@ def build_inventory(
 
     for result in scan_results:
 
-        # Skip files that could not be analysed.
         if result.error:
             continue
 
@@ -57,11 +62,18 @@ def build_inventory(
             key = (result.file_path, finding.algorithm)
 
             if key not in assets:
+                assessment = assess_quantum_risk(
+                    finding.algorithm
+                )
+
                 assets[key] = CryptographicAsset(
                     file_path=result.file_path,
                     algorithm=finding.algorithm,
                     family=finding.family,
-                    quantum_risk=finding.quantum_risk,
+                    quantum_risk=assessment.risk_level,
+                    quantum_algorithm=assessment.quantum_algorithm,
+                    affected_security=assessment.affected_security,
+                    explanation=assessment.explanation,
                 )
 
             occurrence = CryptographicOccurrence(
@@ -85,7 +97,6 @@ def export_inventory(
     """Export the cryptographic inventory as a JSON file."""
 
     path = Path(output_path)
-
     path.parent.mkdir(parents=True, exist_ok=True)
 
     data = [asset.to_dict() for asset in inventory]
