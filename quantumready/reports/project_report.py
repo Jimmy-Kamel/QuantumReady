@@ -2,27 +2,34 @@
 import json
 from pathlib import Path
 
-from quantumready.analysis.dependency_graph import (
-    DependencyGraph,
+from quantumready.analysis.dependency_graph import DependencyGraph
+from quantumready.analysis.crypto_dependency_mapper import (
+    CryptographicDependency,
 )
-from quantumready.analysis.dependency_analyzer import (
-    FunctionCall,
-)
-from quantumready.reports.inventory import (
-    CryptographicAsset,
-)
+from quantumready.reports.inventory import CryptographicAsset
 
 
 def build_project_report(
     inventory: list[CryptographicAsset],
     dependency_graph: DependencyGraph,
+    crypto_dependencies: list[CryptographicDependency] | None = None,
 ) -> dict:
-    """Build a combined cryptographic and dependency report."""
+    """
+    Build a combined project report containing:
+
+    - Cryptographic assets
+    - Cryptographic asset-to-code mappings
+    - Project dependency analysis
+    """
 
     return {
         "cryptographic_assets": [
             asset.to_dict()
             for asset in inventory
+        ],
+        "cryptographic_dependencies": [
+            dependency.to_dict()
+            for dependency in (crypto_dependencies or [])
         ],
         "dependency_analysis": {
             "nodes": dependency_graph.nodes,
@@ -53,12 +60,16 @@ def export_project_report(
     report: dict,
     output_path: str | Path,
 ) -> None:
-    """Export the combined project report as JSON."""
+    """Export the project report as a JSON file."""
 
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
     path.write_text(
-        json.dumps(report, indent=4, ensure_ascii=False),
+        json.dumps(
+            report,
+            indent=4,
+            ensure_ascii=False,
+        ),
         encoding="utf-8",
     )
