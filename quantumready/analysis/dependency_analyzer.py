@@ -397,6 +397,9 @@ def analyze_dependencies(source_code: str) -> DependencyAnalysis:
         SyntaxError: If the supplied Python source is invalid.
     """
 
+    # Remove a UTF-8 BOM if it exists at the beginning of the source.
+    source_code = source_code.lstrip("\ufeff")
+
     syntax_tree = ast.parse(source_code)
 
     visitor = DependencyVisitor()

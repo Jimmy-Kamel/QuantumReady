@@ -1,4 +1,5 @@
 
+import tokenize
 from pathlib import Path
 
 from quantumready.analysis.dependency_analyzer import (
@@ -115,9 +116,8 @@ def analyze_project_calls(
 
     for module_name, module in modules.items():
 
-        source_code = module.file_path.read_text(
-            encoding="utf-8"
-        )
+        with tokenize.open(module.file_path) as source_file:
+            source_code = source_file.read()
 
         analyses[module_name] = analyze_dependencies(
             source_code

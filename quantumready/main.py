@@ -2,10 +2,14 @@
 import argparse
 from pathlib import Path
 
+from quantumready.analysis.project_dependency_graph import (
+    build_project_dependency_graph,
+)
 from quantumready.discovery.source_scanner import scan_directory
-from quantumready.reports.inventory import (
-    build_inventory,
-    export_inventory,
+from quantumready.reports.inventory import build_inventory
+from quantumready.reports.project_report import (
+    build_project_report,
+    export_project_report,
 )
 
 
@@ -23,7 +27,7 @@ def main():
         "-o",
         "--output",
         default="reports/cryptographic_inventory.json",
-        help="Path for the JSON inventory report.",
+        help="Path for the JSON project report.",
     )
 
     args = parser.parse_args()
@@ -43,12 +47,23 @@ def main():
 
     inventory = build_inventory(scan_results)
 
-    export_inventory(inventory, output)
+    print("Building project dependency graph...\n")
+
+    dependency_graph = build_project_dependency_graph(target)
+
+    project_report = build_project_report(
+        inventory,
+        dependency_graph,
+    )
+
+    export_project_report(project_report, output)
 
     total_files = len(scan_results)
+
     failed_files = sum(
         1 for result in scan_results if result.error
     )
+
     successful_files = total_files - failed_files
 
     total_occurrences = sum(
@@ -61,7 +76,15 @@ def main():
     print(f"Successfully analysed: {successful_files}")
     print(f"Files with errors: {failed_files}")
     print(f"Cryptographic assets found: {len(inventory)}")
-    print(f"Total occurrences: {total_occurrences}")
+    print(f"Total cryptographic occurrences: {total_occurrences}")
+
+    print("\nDependency analysis:")
+    print(f"Dependency nodes: {len(dependency_graph.nodes)}")
+    print(f"Resolved dependency edges: {len(dependency_graph.edges)}")
+    print(
+        f"Unresolved function calls: "
+        f"{len(dependency_graph.unresolved_calls)}"
+    )
 
     if inventory:
         print("\nDetected algorithms:")
@@ -75,7 +98,7 @@ def main():
     else:
         print("\nNo supported cryptographic algorithms detected.")
 
-    print(f"\nJSON report saved to: {output}")
+    print(f"\nProject report saved to: {output}")
 
 
 if __name__ == "__main__":

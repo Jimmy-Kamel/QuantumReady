@@ -127,7 +127,10 @@ def discover_imports(
     Source files are parsed with AST and are never executed.
     """
 
-    syntax_tree = ast.parse(source_code)
+    syntax_tree = ast.parse(
+        source_code.lstrip("\ufeff")
+    )
+
     imports = []
 
     for node in ast.walk(syntax_tree):
