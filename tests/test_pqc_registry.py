@@ -12,6 +12,7 @@ from quantumready.pqc.registry import (
     PQC_REGISTRY,
     SLH_DSA,
     get_pqc_algorithm,
+    get_pqc_parameter_set,
     list_pqc_algorithms,
 )
 
@@ -86,17 +87,84 @@ class TestPQCRegistry(unittest.TestCase):
 
     def test_get_algorithm_by_name(self):
         algorithm = get_pqc_algorithm("ML-KEM")
-
         self.assertEqual(algorithm, ML_KEM)
 
     def test_lookup_is_case_insensitive(self):
         algorithm = get_pqc_algorithm("ml-kem")
+        self.assertEqual(algorithm, ML_KEM)
 
+    def test_algorithm_lookup_ignores_surrounding_whitespace(self):
+        algorithm = get_pqc_algorithm("  ML-KEM  ")
         self.assertEqual(algorithm, ML_KEM)
 
     def test_unknown_algorithm_raises_key_error(self):
         with self.assertRaises(KeyError):
             get_pqc_algorithm("UNKNOWN")
+
+    def test_algorithm_lookup_rejects_non_string(self):
+        with self.assertRaises(TypeError):
+            get_pqc_algorithm(None)
+
+    def test_algorithm_lookup_rejects_empty_name(self):
+        with self.assertRaises(ValueError):
+            get_pqc_algorithm("   ")
+
+    def test_get_parameter_set_by_name(self):
+        parameter_set = get_pqc_parameter_set(
+            "ML-KEM",
+            "ML-KEM-768",
+        )
+
+        self.assertEqual(parameter_set.name, "ML-KEM-768")
+        self.assertEqual(parameter_set.security_category, 3)
+        self.assertEqual(
+            parameter_set.classical_security_strength_bits,
+            192,
+        )
+
+    def test_parameter_set_lookup_is_case_insensitive(self):
+        parameter_set = get_pqc_parameter_set(
+            "ml-kem",
+            "ml-kem-768",
+        )
+
+        self.assertEqual(parameter_set.name, "ML-KEM-768")
+
+    def test_parameter_set_lookup_ignores_whitespace(self):
+        parameter_set = get_pqc_parameter_set(
+            " ML-KEM ",
+            " ML-KEM-768 ",
+        )
+
+        self.assertEqual(parameter_set.name, "ML-KEM-768")
+
+    def test_unknown_parameter_set_raises_key_error(self):
+        with self.assertRaises(KeyError):
+            get_pqc_parameter_set(
+                "ML-KEM",
+                "UNKNOWN",
+            )
+
+    def test_parameter_set_must_belong_to_selected_algorithm(self):
+        with self.assertRaises(KeyError):
+            get_pqc_parameter_set(
+                "ML-KEM",
+                "ML-DSA-65",
+            )
+
+    def test_parameter_set_lookup_rejects_non_string(self):
+        with self.assertRaises(TypeError):
+            get_pqc_parameter_set(
+                "ML-KEM",
+                None,
+            )
+
+    def test_parameter_set_lookup_rejects_empty_name(self):
+        with self.assertRaises(ValueError):
+            get_pqc_parameter_set(
+                "ML-KEM",
+                "   ",
+            )
 
 
 if __name__ == "__main__":
