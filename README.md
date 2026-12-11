@@ -1,58 +1,75 @@
+
 # QuantumReady
 
-An open-source platform for cryptographic discovery, quantum risk assessment and Post-Quantum Cryptography (PQC) migration verification.
+An open-source Python platform for cryptographic discovery, quantum risk assessment, cryptographic dependency analysis, and Post-Quantum Cryptography (PQC) migration research.
 
 ## Overview
 
-QuantumReady is a Python-based project designed to help developers and security professionals identify cryptographic algorithms used in software projects and understand their potential exposure to future quantum computing threats.
+QuantumReady helps developers and security professionals understand how cryptography is used across a software project and assess its exposure to potential future quantum computing threats.
 
-The project aims to provide a practical workflow for discovering cryptographic assets, assessing quantum-related risks, mapping dependencies and supporting the verification of post-quantum cryptography migrations.
+The project analyses Python source code to identify cryptographic algorithms, map their usage across functions and modules, examine dependency relationships, and propagate quantum-related risk through the project.
 
-## Project Goals
+It also includes an initial Post-Quantum Cryptography (PQC) migration laboratory with a NIST algorithm registry and a cryptographic backend based on Open Quantum Safe's `liboqs-python`.
 
-- Discover cryptographic algorithms in source code.
-- Identify cryptographic assets and their locations.
-- Assess potential quantum-related security risks.
-- Map dependencies between cryptographic components.
-- Support Post-Quantum Cryptography (PQC) migration.
-- Verify migration results through testing and benchmarking.
+QuantumReady is an experimental security engineering project. It is intended for research, analysis, and migration testing rather than production cryptographic deployment.
 
-## Development Progress
+## Key Features
 
-### Phase 1: Cryptographic Discovery
-
-**Status: Completed**
-
-The first phase implements the initial source-code discovery and cryptographic inventory functionality.
-
-Implemented features:
+### 1. Cryptographic Discovery
 
 - Python source-code scanning.
 - AST-based cryptographic algorithm detection.
-- Identification of selected asymmetric encryption algorithms, symmetric encryption algorithms and hash functions.
+- Identification of selected asymmetric, symmetric, and hash algorithms.
 - Cryptographic asset inventory generation.
-- JSON report export.
+- Source-code location and line-number tracking.
+- JSON inventory export.
 - Command-line interface (CLI).
-- Automated unit tests.
 
-### Supported Algorithm Detection
+### 2. Quantum Risk Assessment
 
-The current detector includes patterns for:
+- Identification of cryptographic algorithms affected by quantum computing threats.
+- Shor's algorithm impact analysis.
+- Grover's algorithm impact analysis.
+- Initial quantum risk classification.
+- Risk propagation through project dependencies.
+- Identification of affected callers and dependent components.
 
-| Algorithm | Category |
-|---|---|
-| RSA | Asymmetric Encryption |
-| ECC | Asymmetric Cryptography |
-| ECDSA | Digital Signature |
-| DSA | Digital Signature |
-| AES | Symmetric Encryption |
-| SHA-1 | Cryptographic Hash |
-| SHA-256 | Cryptographic Hash |
-| SHA-384 | Cryptographic Hash |
-| SHA-512 | Cryptographic Hash |
-| MD5 | Cryptographic Hash |
+### 3. Cryptographic Dependency Analysis
 
-Detection currently relies on recognised Python API patterns. It is an initial source-code analysis tool, not a complete cryptographic security audit.
+- Function and class discovery.
+- Cryptographic usage mapping.
+- Function and method call resolution.
+- Python module and import discovery.
+- Cross-file function and method resolution.
+- Project-wide dependency graph generation.
+- Cryptographic asset-to-code mapping.
+- Project dependency and risk reporting.
+
+### 4. PQC Migration Lab
+
+The PQC Migration Lab provides an initial foundation for experimenting with post-quantum cryptographic algorithms.
+
+Implemented components:
+
+- NIST PQC algorithm registry.
+- PQC algorithm and parameter-set data models.
+- Algorithm lookup by name.
+- Open Quantum Safe cryptographic backend adapter.
+- KEM key generation, encapsulation, and decapsulation.
+- Digital signature key generation, signing, and verification.
+- Backend validation and automated tests.
+
+The registry currently includes the following NIST standards:
+
+| Algorithm | Standard | Cryptographic primitive |
+|---|---|---|
+| ML-KEM | FIPS 203 | Key Encapsulation Mechanism |
+| ML-DSA | FIPS 204 | Digital Signature |
+| SLH-DSA | FIPS 205 | Digital Signature |
+
+The backend has been functionally tested with ML-KEM-768 and ML-DSA-65.
+
+Classical-to-PQC mapping, migration configuration, and automated migration verification are still under development.
 
 ## Technology Stack
 
@@ -62,8 +79,8 @@ Detection currently relies on recognised Python API patterns. It is an initial s
 - JSON
 - Unittest
 - Git and GitHub
-
-The initial discovery phase uses Python's standard library and does not require additional external packages.
+- Open Quantum Safe (liboqs-python)
+- NIST Post-Quantum Cryptography standards
 
 ## Installation
 
@@ -80,17 +97,33 @@ Create a virtual environment:
 python -m venv .venv
 ```
 
-Activate it on Windows PowerShell:
+Activate the environment on Windows CMD:
+
+```cmd
+.venv\Scripts\activate.bat
+```
+
+Activate the environment on Windows PowerShell:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-Install dependencies:
+### PQC Backend Setup
+
+The PQC backend uses `liboqs-python`.
+
+Install the Python wrapper:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install liboqs-python==0.16.0.2
 ```
+
+The wrapper requires the native `liboqs` library. If it is not already available, the first import may download and build it automatically.
+
+This process requires Git, CMake, and a supported C compiler. On Windows, Visual Studio Build Tools with the C++ development tools and Windows SDK are required.
+
+The PQC backend is optional for working with the discovery and analysis components.
 
 ## Usage
 
@@ -114,42 +147,32 @@ python -m quantumready.main ./examples --output reports/inventory.json
 
 The scanner analyses source code without executing the scanned Python files.
 
-## Example Output
-
-A successful scan produces a summary similar to:
-
-```text
-Files scanned: 1
-Successfully analysed: 1
-Files with errors: 0
-Cryptographic assets found: 2
-Total occurrences: 2
-
-Detected algorithms:
-  RSA        | High     | examples/crypto_demo.py
-  SHA-256    | Low      | examples/crypto_demo.py
-```
-
-The generated JSON inventory contains information such as:
-
-- Source file location
-- Detected algorithm
-- Cryptographic family
-- Initial risk classification
-- Evidence of detection
-- Source-code line number
-
 ## Running Tests
 
-Run the automated test suite from the project root:
+Run the complete automated test suite from the project root:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The current test suite covers algorithm detection, source scanning, inventory generation and JSON export.
+The latest recorded full test run completed with:
 
-**Current test status:** 11 tests passing.
+**136 tests passed.**
+
+The test suite covers:
+
+- Cryptographic algorithm detection.
+- Source-code scanning.
+- Cryptographic inventory generation.
+- Dependency and import analysis.
+- Cross-file call resolution.
+- Project dependency graph generation.
+- Quantum risk assessment and propagation.
+- Project report generation.
+- PQC data models and registry.
+- PQC backend validation and integration tests.
+
+PQC integration tests require the `liboqs-python` backend. They are skipped when the library is unavailable.
 
 ## Project Structure
 
@@ -159,29 +182,33 @@ QuantumReady/
 ├── quantumready/
 │   ├── analysis/
 │   │   ├── algorithm_detector.py
-│   │   └── __init__.py
+│   │   ├── crypto_dependency_mapper.py
+│   │   ├── dependency_analyzer.py
+│   │   ├── dependency_graph.py
+│   │   ├── project_call_resolver.py
+│   │   ├── project_dependency_graph.py
+│   │   ├── project_imports.py
+│   │   ├── quantum_risk.py
+│   │   └── quantum_risk_propagation.py
 │   │
 │   ├── discovery/
 │   │   ├── source_scanner.py
 │   │   ├── ssh_scanner.py
-│   │   ├── tls_scanner.py
-│   │   └── __init__.py
+│   │   └── tls_scanner.py
+│   │
+│   ├── pqc/
+│   │   ├── backend.py
+│   │   ├── models.py
+│   │   └── registry.py
 │   │
 │   ├── reports/
 │   │   ├── inventory.py
-│   │   └── __init__.py
+│   │   └── project_report.py
 │   │
-│   ├── main.py
-│   └── __init__.py
+│   └── main.py
 │
 ├── tests/
-│   ├── test_algorithm_detector.py
-│   ├── test_source_scanner.py
-│   └── test_inventory.py
-│
 ├── examples/
-│   └── crypto_demo.py
-│
 ├── .gitignore
 ├── LICENSE
 ├── README.md
@@ -190,53 +217,74 @@ QuantumReady/
 
 ## Current Limitations
 
-- The current source scanner focuses on Python files.
-- Algorithm detection depends on recognised API patterns.
+- Source-code analysis currently focuses on Python projects.
+- Cryptographic detection depends on recognised API patterns.
 - Dynamic imports and runtime-generated cryptographic operations are not fully covered.
-- Risk classifications are preliminary indicators, not a comprehensive quantum risk assessment.
-- The project does not yet perform automated PQC migration.
+- Quantum risk classifications are analytical indicators, not a complete security assessment.
+- The PQC backend is intended for experimentation and research. It is not a production-ready cryptographic deployment solution.
+- Automated classical-to-PQC migration has not yet been implemented.
+- Performance benchmarking and migration comparison reporting remain future development tasks.
 
-## Roadmap
+## Development Roadmap
 
 ### Phase 1: Cryptographic Discovery
-- [x] Python source-code scanner
-- [x] Cryptographic algorithm detector
+
+- [x] Python source-code scanning
+- [x] Cryptographic algorithm detection
 - [x] Cryptographic asset inventory
 - [x] JSON report export
 - [x] CLI integration
 - [x] Automated tests
 
 ### Phase 2: Quantum Risk Assessment
-- [ ] Quantum vulnerability classification
-- [ ] Shor's algorithm impact analysis
-- [ ] Grover's algorithm impact analysis
-- [ ] Risk scoring and prioritisation
+
+- [x] Quantum vulnerability classification
+- [x] Shor's algorithm impact analysis
+- [x] Grover's algorithm impact analysis
+- [x] Risk assessment
+- [x] Risk propagation
 
 ### Phase 3: Cryptographic Dependency Mapping
-- [ ] Cryptographic dependency identification
-- [ ] Dependency relationship mapping
-- [ ] Risk propagation analysis
+
+- [x] Function and class discovery
+- [x] Cryptographic usage mapping
+- [x] Function call resolution
+- [x] Module and import discovery
+- [x] Cross-file dependency resolution
+- [x] Project-wide dependency graph
+- [x] Cryptographic asset-to-code mapping
+- [x] Project report integration
 
 ### Phase 4: PQC Migration Lab
-- [ ] Post-Quantum Cryptography algorithm support
-- [ ] Classical-to-PQC migration experiments
-- [ ] Migration configuration testing
+
+- [x] 4.1 PQC algorithm registry
+- [x] 4.2 PQC cryptographic backend
+- [ ] 4.3 Classical-to-PQC mapping
+- [ ] 4.4 Migration configuration
+- [ ] 4.5 Migration testing
+- [ ] 4.6 Migration report integration
 
 ### Phase 5: Migration Verification and Benchmarking
+
 - [ ] Migration verification
 - [ ] Performance benchmarking
+- [ ] Classical and PQC performance comparison
 - [ ] Security comparison reports
 
 ### Phase 6: Dashboard and Release
+
 - [ ] REST API
 - [ ] Interactive dashboard
 - [ ] Docker support
-- [ ] Documentation and release preparation
+- [ ] Documentation improvements
+- [ ] Release preparation
 
 ## Project Vision
 
-QuantumReady aims to develop into an open-source platform that helps organisations understand their cryptographic exposure and prepare their software systems for the transition to post-quantum cryptography.
+QuantumReady aims to provide a practical framework for understanding cryptographic exposure, assessing quantum-related risks, analysing software dependencies, and preparing applications for the transition to post-quantum cryptography.
+
+The long-term goal is to connect cryptographic discovery and risk assessment with structured PQC migration planning and verification.
 
 ## License
 
-This project is licensed under the terms of the MIT License.
+This project is licensed under the MIT License.
