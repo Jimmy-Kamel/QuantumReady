@@ -11,6 +11,8 @@ from quantumready.pqc.models import (
     PQCParameterSet,
     StandardisationStatus,
 )
+from quantumready.pqc.resolution_models import PQCResolution
+from quantumready.pqc.resolver import resolve_pqc_parameter_set
 
 __all__ = [
     "AlgorithmFamily",
@@ -20,6 +22,8 @@ __all__ = [
     "PQCAlgorithm",
     "PQCMapping",
     "PQCParameterSet",
+    "PQCResolution",
     "StandardisationStatus",
     "map_classical_to_pqc",
+    "resolve_pqc_parameter_set",
 ]
