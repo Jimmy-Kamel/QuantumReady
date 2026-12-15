@@ -1,3 +1,9 @@
+from quantumready.pqc.configuration_builder import (
+    build_pqc_migration_configuration,
+)
+from quantumready.pqc.configuration_models import (
+    PQCMigrationConfiguration,
+)
 from quantumready.pqc.mapping_models import (
     CryptographicPurpose,
     MappingStatus,
@@ -19,11 +25,13 @@ __all__ = [
     "CryptographicPrimitive",
     "CryptographicPurpose",
     "MappingStatus",
+    "PQCMigrationConfiguration",
     "PQCAlgorithm",
     "PQCMapping",
     "PQCParameterSet",
     "PQCResolution",
     "StandardisationStatus",
+    "build_pqc_migration_configuration",
     "map_classical_to_pqc",
     "resolve_pqc_parameter_set",
 ]
