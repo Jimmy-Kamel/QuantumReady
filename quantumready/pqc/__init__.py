@@ -10,6 +10,14 @@ from quantumready.pqc.mapping_models import (
     PQCMapping,
 )
 from quantumready.pqc.mapping_rules import map_classical_to_pqc
+from quantumready.pqc.migration_test_models import (
+    PQCMigrationCheckResult,
+    PQCMigrationTestResult,
+)
+from quantumready.pqc.migration_tester import (
+    PQCMigrationTester,
+    run_pqc_migration_test,
+)
 from quantumready.pqc.models import (
     AlgorithmFamily,
     CryptographicPrimitive,
@@ -25,7 +33,10 @@ __all__ = [
     "CryptographicPrimitive",
     "CryptographicPurpose",
     "MappingStatus",
+    "PQCMigrationCheckResult",
     "PQCMigrationConfiguration",
+    "PQCMigrationTestResult",
+    "PQCMigrationTester",
     "PQCAlgorithm",
     "PQCMapping",
     "PQCParameterSet",
@@ -34,4 +45,5 @@ __all__ = [
     "build_pqc_migration_configuration",
     "map_classical_to_pqc",
     "resolve_pqc_parameter_set",
+    "run_pqc_migration_test",
 ]

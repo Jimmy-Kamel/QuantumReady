@@ -58,6 +58,10 @@ Implemented components:
 - KEM key generation, encapsulation, and decapsulation.
 - Digital signature key generation, signing, and verification.
 - Backend validation and automated tests.
+- Contextual classical-to-PQC algorithm mapping.
+- PQC migration configuration and parameter-set resolution.
+- Automated KEM migration testing.
+- Automated digital signature migration testing.
 
 The registry currently includes the following NIST standards:
 
@@ -69,7 +73,7 @@ The registry currently includes the following NIST standards:
 
 The backend has been functionally tested with ML-KEM-768 and ML-DSA-65.
 
-Classical-to-PQC mapping, migration configuration, and automated migration verification are still under development.
+Classical-to-PQC mapping, migration configuration, and functional migration testing are implemented. The lab tests selected KEM and digital signature mechanisms using the Open Quantum Safe backend.
 
 ## Technology Stack
 
@@ -222,7 +226,7 @@ QuantumReady/
 - Dynamic imports and runtime-generated cryptographic operations are not fully covered.
 - Quantum risk classifications are analytical indicators, not a complete security assessment.
 - The PQC backend is intended for experimentation and research. It is not a production-ready cryptographic deployment solution.
-- Automated classical-to-PQC migration has not yet been implemented.
+- Automated source-code transformation from classical cryptography to PQC has not yet been implemented.
 - Performance benchmarking and migration comparison reporting remain future development tasks.
 
 ## Development Roadmap
@@ -259,9 +263,9 @@ QuantumReady/
 
 - [x] 4.1 PQC algorithm registry
 - [x] 4.2 PQC cryptographic backend
-- [ ] 4.3 Classical-to-PQC mapping
-- [ ] 4.4 Migration configuration
-- [ ] 4.5 Migration testing
+- [x] 4.3 Classical-to-PQC mapping
+- [x] 4.4 Migration configuration
+- [x] 4.5 Migration testing
 - [ ] 4.6 Migration report integration
 
 ### Phase 5: Migration Verification and Benchmarking
