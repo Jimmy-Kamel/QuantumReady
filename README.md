@@ -1,8 +1,7 @@
 
 # QuantumReady
 
-An open-source Python platform for cryptographic discovery, quantum risk assessment, cryptographic dependency analysis, and Post-Quantum Cryptography (PQC) migration research.
-
+A source-available Python platform for cryptographic discovery, quantum risk assessment, cryptographic dependency analysis, and Post-Quantum Cryptography (PQC) migration research.
 ## Overview
 
 QuantumReady helps developers and security professionals understand how cryptography is used across a software project and assess its exposure to potential future quantum computing threats.
@@ -161,7 +160,7 @@ python -m unittest discover -s tests -v
 
 The latest recorded full test run completed with:
 
-**136 tests passed.**
+**241 tests passed, with 57 subtests passed.**
 
 The test suite covers:
 
@@ -289,6 +288,18 @@ QuantumReady aims to provide a practical framework for understanding cryptograph
 
 The long-term goal is to connect cryptographic discovery and risk assessment with structured PQC migration planning and verification.
 
-## License
+## Licensing
 
-This project is licensed under the MIT License.
+QuantumReady is licensed under the PolyForm Noncommercial License 1.0.0.
+
+The licence permits noncommercial use, including personal research, study, experimentation, and testing without an anticipated commercial application.
+
+It also expressly permits use by charitable organisations, educational institutions, public research organisations, public safety or health organisations, environmental protection organisations, and government institutions, regardless of their funding sources or funding obligations.
+
+Commercial use by businesses, including use within commercial business operations, requires separate permission from the copyright holder where that use is not covered by the permissions in the PolyForm Noncommercial License.
+
+For commercial licensing enquiries, please contact the project author through the QuantumReady GitHub repository.
+
+Third-party dependencies remain subject to their respective licences. Users should review the licence terms of each dependency separately.
+
+Versions published under the MIT License before this licensing change remain available under their original MIT terms.
