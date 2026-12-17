@@ -292,11 +292,11 @@ The long-term goal is to connect cryptographic discovery and risk assessment wit
 
 QuantumReady is licensed under the PolyForm Noncommercial License 1.0.0.
 
-The licence permits noncommercial use, including personal research, study, experimentation, and testing without an anticipated commercial application.
+QuantumReady is source-available software, not an OSI-approved open-source project.
 
-It also expressly permits use by charitable organisations, educational institutions, public research organisations, public safety or health organisations, environmental protection organisations, and government institutions, regardless of their funding sources or funding obligations.
+The licence permits any noncommercial purpose. It also expressly permits use by charitable organisations, educational institutions, public research organisations, public safety or health organisations, environmental protection organisations, and government institutions, regardless of their funding sources or funding obligations.
 
-Commercial use by businesses, including use within commercial business operations, requires separate permission from the copyright holder where that use is not covered by the permissions in the PolyForm Noncommercial License.
+The licence does not grant general permission for commercial use. Use of QuantumReady for commercial purposes, including use within commercial business operations, requires separate permission from the copyright holder, unless the use falls within an express permission in the PolyForm Noncommercial License. Whether a particular use is commercial depends on its purpose and circumstances, not simply on the user's legal form.
 
 For commercial licensing enquiries, please contact the project author through the QuantumReady GitHub repository.
 
