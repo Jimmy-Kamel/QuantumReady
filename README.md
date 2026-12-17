@@ -160,7 +160,7 @@ python -m unittest discover -s tests -v
 
 The latest recorded full test run completed with:
 
-**241 tests passed, with 57 subtests passed.**
+**136 tests passed.**
 
 The test suite covers:
 
