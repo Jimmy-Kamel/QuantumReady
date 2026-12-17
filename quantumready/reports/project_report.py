@@ -9,7 +9,37 @@ from quantumready.analysis.crypto_dependency_mapper import (
 from quantumready.analysis.quantum_risk_propagation import (
     QuantumRiskPropagation,
 )
+from quantumready.pqc.migration_test_models import (
+    PQCMigrationTestResult,
+)
 from quantumready.reports.inventory import CryptographicAsset
+
+
+def _serialize_pqc_migration_result(
+    result: PQCMigrationTestResult,
+) -> dict:
+    """Convert a PQC migration test result into a JSON-compatible dictionary."""
+
+    configuration = result.configuration
+    resolution = configuration.resolution
+
+    return {
+        "classical_algorithm": configuration.classical_algorithm,
+        "purpose": configuration.purpose.value,
+        "pqc_algorithm": configuration.pqc_algorithm,
+        "parameter_set": configuration.parameter_set,
+        "oqs_mechanism_name": resolution.oqs_mechanism_name,
+        "security_category": resolution.security_category,
+        "passed": result.passed,
+        "checks": [
+            {
+                "check_name": check.check_name,
+                "passed": check.passed,
+                "message": check.message,
+            }
+            for check in result.checks
+        ],
+    }
 
 
 def build_project_report(
@@ -17,6 +47,7 @@ def build_project_report(
     dependency_graph: DependencyGraph,
     crypto_dependencies: list[CryptographicDependency] | None = None,
     quantum_risk_propagation: list[QuantumRiskPropagation] | None = None,
+    pqc_migration_results: list[PQCMigrationTestResult] | None = None,
 ) -> dict:
     """
     Build a combined project report containing:
@@ -25,6 +56,7 @@ def build_project_report(
     - Cryptographic asset-to-code mappings
     - Project dependency analysis
     - Quantum risk propagation results
+    - PQC migration test results
     """
 
     return {
@@ -39,6 +71,10 @@ def build_project_report(
         "quantum_risk_propagation": [
             result.to_dict()
             for result in (quantum_risk_propagation or [])
+        ],
+        "pqc_migration": [
+            _serialize_pqc_migration_result(result)
+            for result in (pqc_migration_results or [])
         ],
         "dependency_analysis": {
             "nodes": dependency_graph.nodes,

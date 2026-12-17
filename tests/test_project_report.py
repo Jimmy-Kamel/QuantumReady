@@ -1,4 +1,3 @@
-
 import json
 import tempfile
 import unittest
@@ -13,6 +12,15 @@ from quantumready.analysis.dependency_graph import (
 from quantumready.analysis.crypto_dependency_mapper import (
     CryptographicDependency,
 )
+from quantumready.pqc.configuration_models import (
+    PQCMigrationConfiguration,
+)
+from quantumready.pqc.mapping_models import CryptographicPurpose
+from quantumready.pqc.migration_test_models import (
+    PQCMigrationCheckResult,
+    PQCMigrationTestResult,
+)
+from quantumready.pqc.resolution_models import PQCResolution
 from quantumready.reports.project_report import (
     build_project_report,
     export_project_report,
@@ -57,6 +65,52 @@ class TestProjectReport(unittest.TestCase):
                 symbol_type="function",
             )
         ]
+
+    def create_migration_result(self, all_passed=True):
+        configuration = PQCMigrationConfiguration(
+            classical_algorithm="RSA",
+            purpose=CryptographicPurpose.KEY_ESTABLISHMENT,
+            pqc_algorithm="ML-KEM",
+            parameter_set="ML-KEM-768",
+            resolution=PQCResolution(
+                algorithm_name="ML-KEM",
+                parameter_set_name="ML-KEM-768",
+                oqs_mechanism_name="ML-KEM-768",
+                security_category=3,
+            ),
+        )
+
+        checks = (
+            PQCMigrationCheckResult(
+                check_name="Key Generation",
+                passed=True,
+                message="Key pair generated successfully.",
+            ),
+            PQCMigrationCheckResult(
+                check_name="Encapsulation",
+                passed=True,
+                message="Encapsulation completed successfully.",
+            ),
+            PQCMigrationCheckResult(
+                check_name="Decapsulation",
+                passed=all_passed,
+                message=(
+                    "Decapsulation completed successfully."
+                    if all_passed
+                    else "Decapsulation failed."
+                ),
+            ),
+            PQCMigrationCheckResult(
+                check_name="Shared Secret Match",
+                passed=True,
+                message="Shared secrets match.",
+            ),
+        )
+
+        return PQCMigrationTestResult(
+            configuration=configuration,
+            checks=checks,
+        )
 
     def test_build_report_contains_dependency_nodes(self):
         report = build_project_report(
@@ -136,6 +190,83 @@ class TestProjectReport(unittest.TestCase):
         self.assertEqual(
             report["cryptographic_dependencies"],
             [],
+        )
+
+    def test_build_report_uses_empty_migration_results_by_default(self):
+        report = build_project_report(
+            [],
+            self.graph,
+        )
+
+        self.assertEqual(
+            report["pqc_migration"],
+            [],
+        )
+
+    def test_build_report_contains_successful_migration_result(self):
+        migration_result = self.create_migration_result()
+
+        report = build_project_report(
+            [],
+            self.graph,
+            pqc_migration_results=[migration_result],
+        )
+
+        migration = report["pqc_migration"][0]
+
+        self.assertEqual(
+            migration["classical_algorithm"],
+            "RSA",
+        )
+        self.assertEqual(
+            migration["purpose"],
+            "key_establishment",
+        )
+        self.assertEqual(
+            migration["pqc_algorithm"],
+            "ML-KEM",
+        )
+        self.assertEqual(
+            migration["parameter_set"],
+            "ML-KEM-768",
+        )
+        self.assertEqual(
+            migration["oqs_mechanism_name"],
+            "ML-KEM-768",
+        )
+        self.assertEqual(migration["security_category"], 3)
+        self.assertTrue(migration["passed"])
+        self.assertEqual(len(migration["checks"]), 4)
+
+    def test_build_report_preserves_failed_migration_check(self):
+        migration_result = self.create_migration_result(
+            all_passed=False,
+        )
+
+        report = build_project_report(
+            [],
+            self.graph,
+            pqc_migration_results=[migration_result],
+        )
+
+        migration = report["pqc_migration"][0]
+
+        self.assertFalse(migration["passed"])
+
+        failed_checks = [
+            check
+            for check in migration["checks"]
+            if not check["passed"]
+        ]
+
+        self.assertEqual(len(failed_checks), 1)
+        self.assertEqual(
+            failed_checks[0]["check_name"],
+            "Decapsulation",
+        )
+        self.assertEqual(
+            failed_checks[0]["message"],
+            "Decapsulation failed.",
         )
 
     def test_export_project_report(self):
