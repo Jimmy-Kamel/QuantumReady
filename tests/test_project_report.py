@@ -1,3 +1,4 @@
+
 import json
 import tempfile
 import unittest
@@ -21,6 +22,10 @@ from quantumready.pqc.migration_test_models import (
     PQCMigrationTestResult,
 )
 from quantumready.pqc.resolution_models import PQCResolution
+from quantumready.pqc.benchmark_models import (
+    PQCBenchmarkOperationResult,
+    PQCBenchmarkResult,
+)
 from quantumready.reports.project_report import (
     build_project_report,
     export_project_report,
@@ -112,6 +117,57 @@ class TestProjectReport(unittest.TestCase):
             checks=checks,
         )
 
+    def create_benchmark_result(self):
+        configuration = PQCMigrationConfiguration(
+            classical_algorithm="RSA",
+            purpose=CryptographicPurpose.KEY_ESTABLISHMENT,
+            pqc_algorithm="ML-KEM",
+            parameter_set="ML-KEM-768",
+            resolution=PQCResolution(
+                algorithm_name="ML-KEM",
+                parameter_set_name="ML-KEM-768",
+                oqs_mechanism_name="ML-KEM-768",
+                security_category=3,
+            ),
+        )
+
+        operations = (
+            PQCBenchmarkOperationResult(
+                operation_name="Key Generation",
+                iterations=100,
+                mean_time_ns=12000,
+                median_time_ns=11500,
+                min_time_ns=9000,
+                max_time_ns=18000,
+                standard_deviation_ns=1500.5,
+            ),
+            PQCBenchmarkOperationResult(
+                operation_name="Encapsulation",
+                iterations=100,
+                mean_time_ns=8000,
+                median_time_ns=7500,
+                min_time_ns=6000,
+                max_time_ns=12000,
+                standard_deviation_ns=1000.0,
+            ),
+            PQCBenchmarkOperationResult(
+                operation_name="Decapsulation",
+                iterations=100,
+                mean_time_ns=9000,
+                median_time_ns=8500,
+                min_time_ns=7000,
+                max_time_ns=13000,
+                standard_deviation_ns=1100.0,
+            ),
+        )
+
+        return PQCBenchmarkResult(
+            configuration=configuration,
+            operations=operations,
+        )
+
+    # Dependency report tests
+
     def test_build_report_contains_dependency_nodes(self):
         report = build_project_report(
             [],
@@ -155,6 +211,8 @@ class TestProjectReport(unittest.TestCase):
             "unresolved",
         )
 
+    # Cryptographic dependency tests
+
     def test_build_report_contains_cryptographic_dependencies(self):
         report = build_project_report(
             [],
@@ -192,6 +250,8 @@ class TestProjectReport(unittest.TestCase):
             [],
         )
 
+    # PQC migration report tests
+
     def test_build_report_uses_empty_migration_results_by_default(self):
         report = build_project_report(
             [],
@@ -214,26 +274,11 @@ class TestProjectReport(unittest.TestCase):
 
         migration = report["pqc_migration"][0]
 
-        self.assertEqual(
-            migration["classical_algorithm"],
-            "RSA",
-        )
-        self.assertEqual(
-            migration["purpose"],
-            "key_establishment",
-        )
-        self.assertEqual(
-            migration["pqc_algorithm"],
-            "ML-KEM",
-        )
-        self.assertEqual(
-            migration["parameter_set"],
-            "ML-KEM-768",
-        )
-        self.assertEqual(
-            migration["oqs_mechanism_name"],
-            "ML-KEM-768",
-        )
+        self.assertEqual(migration["classical_algorithm"], "RSA")
+        self.assertEqual(migration["purpose"], "key_establishment")
+        self.assertEqual(migration["pqc_algorithm"], "ML-KEM")
+        self.assertEqual(migration["parameter_set"], "ML-KEM-768")
+        self.assertEqual(migration["oqs_mechanism_name"], "ML-KEM-768")
         self.assertEqual(migration["security_category"], 3)
         self.assertTrue(migration["passed"])
         self.assertEqual(len(migration["checks"]), 4)
@@ -260,14 +305,109 @@ class TestProjectReport(unittest.TestCase):
         ]
 
         self.assertEqual(len(failed_checks), 1)
+
         self.assertEqual(
             failed_checks[0]["check_name"],
             "Decapsulation",
         )
+
         self.assertEqual(
             failed_checks[0]["message"],
             "Decapsulation failed.",
         )
+
+    # PQC benchmark report tests
+
+    def test_build_report_uses_empty_benchmark_results_by_default(self):
+        report = build_project_report(
+            [],
+            self.graph,
+        )
+
+        self.assertEqual(
+            report["pqc_benchmark"],
+            [],
+        )
+
+    def test_build_report_contains_benchmark_result(self):
+        benchmark_result = self.create_benchmark_result()
+
+        report = build_project_report(
+            [],
+            self.graph,
+            pqc_benchmark_results=[benchmark_result],
+        )
+
+        benchmark = report["pqc_benchmark"][0]
+
+        self.assertEqual(benchmark["classical_algorithm"], "RSA")
+        self.assertEqual(benchmark["purpose"], "key_establishment")
+        self.assertEqual(benchmark["pqc_algorithm"], "ML-KEM")
+        self.assertEqual(benchmark["parameter_set"], "ML-KEM-768")
+        self.assertEqual(benchmark["oqs_mechanism_name"], "ML-KEM-768")
+        self.assertEqual(benchmark["security_category"], 3)
+
+        operations = benchmark["operations"]
+
+        self.assertEqual(len(operations), 3)
+
+        self.assertEqual(
+            operations[0]["operation_name"],
+            "Key Generation",
+        )
+        self.assertEqual(operations[0]["iterations"], 100)
+        self.assertEqual(operations[0]["mean_time_ns"], 12000)
+        self.assertEqual(operations[0]["median_time_ns"], 11500)
+        self.assertEqual(operations[0]["min_time_ns"], 9000)
+        self.assertEqual(operations[0]["max_time_ns"], 18000)
+        self.assertEqual(
+            operations[0]["standard_deviation_ns"],
+            1500.5,
+        )
+
+    def test_export_report_preserves_benchmark_results(self):
+        benchmark_result = self.create_benchmark_result()
+
+        report = build_project_report(
+            [],
+            self.graph,
+            pqc_benchmark_results=[benchmark_result],
+        )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = (
+                Path(temp_dir)
+                / "reports"
+                / "project.json"
+            )
+
+            export_project_report(
+                report,
+                output_path,
+            )
+
+            exported_data = json.loads(
+                output_path.read_text(encoding="utf-8")
+            )
+
+            benchmark = exported_data["pqc_benchmark"][0]
+
+            self.assertEqual(
+                benchmark["pqc_algorithm"],
+                "ML-KEM",
+            )
+
+            self.assertEqual(
+                benchmark["operations"][0]["mean_time_ns"],
+                12000,
+            )
+
+            self.assertEqual(
+                benchmark["operations"][2]["operation_name"],
+                "Decapsulation",
+            )
+
+    # Project report export tests
 
     def test_export_project_report(self):
         report = build_project_report(
@@ -293,20 +433,9 @@ class TestProjectReport(unittest.TestCase):
                 output_path.read_text(encoding="utf-8")
             )
 
-            self.assertIn(
-                "cryptographic_assets",
-                exported_data,
-            )
-
-            self.assertIn(
-                "cryptographic_dependencies",
-                exported_data,
-            )
-
-            self.assertIn(
-                "dependency_analysis",
-                exported_data,
-            )
+            self.assertIn("cryptographic_assets", exported_data)
+            self.assertIn("cryptographic_dependencies", exported_data)
+            self.assertIn("dependency_analysis", exported_data)
 
     def test_export_report_preserves_cryptographic_dependencies(self):
         report = build_project_report(
@@ -336,12 +465,7 @@ class TestProjectReport(unittest.TestCase):
             ]
 
             self.assertEqual(len(dependencies), 1)
-
-            self.assertEqual(
-                dependencies[0]["algorithm"],
-                "RSA",
-            )
-
+            self.assertEqual(dependencies[0]["algorithm"], "RSA")
             self.assertEqual(
                 dependencies[0]["symbol"],
                 "crypto.generate_key",

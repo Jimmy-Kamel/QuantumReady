@@ -9,6 +9,9 @@ from quantumready.analysis.crypto_dependency_mapper import (
 from quantumready.analysis.quantum_risk_propagation import (
     QuantumRiskPropagation,
 )
+from quantumready.pqc.benchmark_models import (
+    PQCBenchmarkResult,
+)
 from quantumready.pqc.migration_test_models import (
     PQCMigrationTestResult,
 )
@@ -42,12 +45,45 @@ def _serialize_pqc_migration_result(
     }
 
 
+def _serialize_pqc_benchmark_result(
+    result: PQCBenchmarkResult,
+) -> dict:
+    """Convert a PQC benchmark result into a JSON-compatible dictionary."""
+
+    configuration = result.configuration
+    resolution = configuration.resolution
+
+    return {
+        "classical_algorithm": configuration.classical_algorithm,
+        "purpose": configuration.purpose.value,
+        "pqc_algorithm": configuration.pqc_algorithm,
+        "parameter_set": configuration.parameter_set,
+        "oqs_mechanism_name": resolution.oqs_mechanism_name,
+        "security_category": resolution.security_category,
+        "operations": [
+            {
+                "operation_name": operation.operation_name,
+                "iterations": operation.iterations,
+                "mean_time_ns": operation.mean_time_ns,
+                "median_time_ns": operation.median_time_ns,
+                "min_time_ns": operation.min_time_ns,
+                "max_time_ns": operation.max_time_ns,
+                "standard_deviation_ns": (
+                    operation.standard_deviation_ns
+                ),
+            }
+            for operation in result.operations
+        ],
+    }
+
+
 def build_project_report(
     inventory: list[CryptographicAsset],
     dependency_graph: DependencyGraph,
     crypto_dependencies: list[CryptographicDependency] | None = None,
     quantum_risk_propagation: list[QuantumRiskPropagation] | None = None,
     pqc_migration_results: list[PQCMigrationTestResult] | None = None,
+    pqc_benchmark_results: list[PQCBenchmarkResult] | None = None,
 ) -> dict:
     """
     Build a combined project report containing:
@@ -57,6 +93,7 @@ def build_project_report(
     - Project dependency analysis
     - Quantum risk propagation results
     - PQC migration test results
+    - PQC performance benchmark results
     """
 
     return {
@@ -75,6 +112,10 @@ def build_project_report(
         "pqc_migration": [
             _serialize_pqc_migration_result(result)
             for result in (pqc_migration_results or [])
+        ],
+        "pqc_benchmark": [
+            _serialize_pqc_benchmark_result(result)
+            for result in (pqc_benchmark_results or [])
         ],
         "dependency_analysis": {
             "nodes": dependency_graph.nodes,
