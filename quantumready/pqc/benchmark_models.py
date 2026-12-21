@@ -1,6 +1,10 @@
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from quantumready.pqc.benchmark_environment import (
+    PQCBenchmarkEnvironment,
+    collect_benchmark_environment,
+)
 from quantumready.pqc.configuration_models import (
     PQCMigrationConfiguration,
 )
@@ -72,7 +76,10 @@ class PQCBenchmarkOperationResult:
             )
 
         if (
-            not isinstance(self.standard_deviation_ns, (int, float))
+            not isinstance(
+                self.standard_deviation_ns,
+                (int, float),
+            )
             or isinstance(self.standard_deviation_ns, bool)
         ):
             raise TypeError(
@@ -91,6 +98,9 @@ class PQCBenchmarkResult:
 
     configuration: PQCMigrationConfiguration
     operations: tuple[PQCBenchmarkOperationResult, ...]
+    environment: PQCBenchmarkEnvironment = field(
+        default_factory=collect_benchmark_environment
+    )
 
     def __post_init__(self):
         if not isinstance(
@@ -127,4 +137,12 @@ class PQCBenchmarkResult:
         if len(operation_names) != len(set(operation_names)):
             raise ValueError(
                 "Benchmark operation names must be unique."
+            )
+
+        if not isinstance(
+            self.environment,
+            PQCBenchmarkEnvironment,
+        ):
+            raise TypeError(
+                "Environment must be a PQCBenchmarkEnvironment."
             )
