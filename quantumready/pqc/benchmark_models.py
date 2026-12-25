@@ -101,6 +101,8 @@ class PQCBenchmarkResult:
     environment: PQCBenchmarkEnvironment = field(
         default_factory=collect_benchmark_environment
     )
+    iterations: int | None = None
+    warmup_iterations: int | None = None
 
     def __post_init__(self):
         if not isinstance(
@@ -138,6 +140,57 @@ class PQCBenchmarkResult:
             raise ValueError(
                 "Benchmark operation names must be unique."
             )
+
+        operation_iterations = {
+            operation.iterations
+            for operation in self.operations
+        }
+
+        if len(operation_iterations) != 1:
+            raise ValueError(
+                "All benchmark operations must use the same "
+                "number of iterations."
+            )
+
+        inferred_iterations = next(iter(operation_iterations))
+
+        if self.iterations is None:
+            object.__setattr__(
+                self,
+                "iterations",
+                inferred_iterations,
+            )
+        else:
+            if (
+                not isinstance(self.iterations, int)
+                or isinstance(self.iterations, bool)
+            ):
+                raise TypeError("Iterations must be an integer.")
+
+            if self.iterations <= 0:
+                raise ValueError(
+                    "Iterations must be greater than zero."
+                )
+
+            if self.iterations != inferred_iterations:
+                raise ValueError(
+                    "Benchmark iterations must match the "
+                    "operation iterations."
+                )
+
+        if self.warmup_iterations is not None:
+            if (
+                not isinstance(self.warmup_iterations, int)
+                or isinstance(self.warmup_iterations, bool)
+            ):
+                raise TypeError(
+                    "Warm-up iterations must be an integer."
+                )
+
+            if self.warmup_iterations < 0:
+                raise ValueError(
+                    "Warm-up iterations cannot be negative."
+                )
 
         if not isinstance(
             self.environment,

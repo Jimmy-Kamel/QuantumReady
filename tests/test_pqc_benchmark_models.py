@@ -28,10 +28,14 @@ class TestPQCBenchmarkModels(unittest.TestCase):
             ),
         )
 
-    def create_operation(self, name="Key Generation"):
+    def create_operation(
+        self,
+        name="Key Generation",
+        iterations=10,
+    ):
         return PQCBenchmarkOperationResult(
             operation_name=name,
-            iterations=10,
+            iterations=iterations,
             mean_time_ns=1200,
             median_time_ns=1150,
             min_time_ns=900,
@@ -57,15 +61,11 @@ class TestPQCBenchmarkModels(unittest.TestCase):
 
     def test_iterations_must_be_positive(self):
         with self.assertRaises(ValueError):
-            PQCBenchmarkOperationResult(
-                operation_name="Signing",
-                iterations=0,
-                mean_time_ns=100,
-                median_time_ns=100,
-                min_time_ns=100,
-                max_time_ns=100,
-                standard_deviation_ns=0,
-            )
+            self.create_operation(iterations=0)
+
+    def test_iterations_must_be_integer(self):
+        with self.assertRaises(TypeError):
+            self.create_operation(iterations=1.5)
 
     def test_mean_time_must_be_integer(self):
         with self.assertRaises(TypeError):
@@ -128,6 +128,22 @@ class TestPQCBenchmarkModels(unittest.TestCase):
 
         self.assertEqual(result.configuration, self.configuration)
         self.assertEqual(len(result.operations), 2)
+        self.assertEqual(result.iterations, 10)
+        self.assertIsNone(result.warmup_iterations)
+
+    def test_benchmark_records_iterations_and_warmup(self):
+        result = PQCBenchmarkResult(
+            configuration=self.configuration,
+            operations=(
+                self.create_operation(),
+                self.create_operation("Encapsulation"),
+            ),
+            iterations=10,
+            warmup_iterations=5,
+        )
+
+        self.assertEqual(result.iterations, 10)
+        self.assertEqual(result.warmup_iterations, 5)
 
     def test_benchmark_requires_configuration(self):
         with self.assertRaises(TypeError):
@@ -150,6 +166,54 @@ class TestPQCBenchmarkModels(unittest.TestCase):
             PQCBenchmarkResult(
                 configuration=self.configuration,
                 operations=(operation, operation),
+            )
+
+    def test_all_operations_must_use_same_iterations(self):
+        with self.assertRaises(ValueError):
+            PQCBenchmarkResult(
+                configuration=self.configuration,
+                operations=(
+                    self.create_operation(
+                        "Key Generation",
+                        iterations=10,
+                    ),
+                    self.create_operation(
+                        "Encapsulation",
+                        iterations=20,
+                    ),
+                ),
+            )
+
+    def test_result_iterations_must_match_operation_iterations(self):
+        with self.assertRaises(ValueError):
+            PQCBenchmarkResult(
+                configuration=self.configuration,
+                operations=(self.create_operation(),),
+                iterations=20,
+            )
+
+    def test_result_iterations_must_be_positive(self):
+        with self.assertRaises(ValueError):
+            PQCBenchmarkResult(
+                configuration=self.configuration,
+                operations=(self.create_operation(),),
+                iterations=0,
+            )
+
+    def test_warmup_iterations_cannot_be_negative(self):
+        with self.assertRaises(ValueError):
+            PQCBenchmarkResult(
+                configuration=self.configuration,
+                operations=(self.create_operation(),),
+                warmup_iterations=-1,
+            )
+
+    def test_warmup_iterations_must_be_integer(self):
+        with self.assertRaises(TypeError):
+            PQCBenchmarkResult(
+                configuration=self.configuration,
+                operations=(self.create_operation(),),
+                warmup_iterations=1.5,
             )
 
 

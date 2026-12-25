@@ -139,6 +139,8 @@ class PQCBenchmarker:
         return PQCBenchmarkResult(
             configuration=configuration,
             operations=tuple(operations),
+            iterations=iterations,
+            warmup_iterations=warmup_iterations,
         )
 
     def _benchmark_kem(
